@@ -1,0 +1,1289 @@
+<!DOCTYPE html>
+<html lang="ur" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HUSSAIN - Smart Chatbot</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+        :root {
+            --bg: #0a0a0f;
+            --bg2: #12121a;
+            --card: #1a1a2e;
+            --card2: #16213e;
+            --accent: #e94560;
+            --accent2: #ff6b6b;
+            --accent-glow: rgba(233, 69, 96, 0.3);
+            --green: #00d2ff;
+            --green2: #0cebeb;
+            --fg: #eaeaea;
+            --fg2: #b0b0c0;
+            --muted: #6c6c80;
+            --border: rgba(255,255,255,0.06);
+            --user-bubble: linear-gradient(135deg, #e94560, #c23152);
+            --bot-bubble: linear-gradient(135deg, #1a1a2e, #16213e);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: var(--bg);
+            color: var(--fg);
+            min-height: 100vh;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* === ANIMATED BACKGROUND === */
+        .bg-orbs {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .bg-orbs .orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.15;
+            animation: orbFloat 20s ease-in-out infinite;
+        }
+
+        .bg-orbs .orb:nth-child(1) {
+            width: 500px; height: 500px;
+            background: var(--accent);
+            top: -10%; left: -10%;
+            animation-delay: 0s;
+        }
+
+        .bg-orbs .orb:nth-child(2) {
+            width: 400px; height: 400px;
+            background: var(--green);
+            bottom: -15%; right: -10%;
+            animation-delay: -7s;
+        }
+
+        .bg-orbs .orb:nth-child(3) {
+            width: 300px; height: 300px;
+            background: #8b5cf6;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            animation-delay: -14s;
+        }
+
+        @keyframes orbFloat {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            25% { transform: translate(60px, -40px) scale(1.1); }
+            50% { transform: translate(-30px, 60px) scale(0.9); }
+            75% { transform: translate(40px, 30px) scale(1.05); }
+        }
+
+        /* === GRID OVERLAY === */
+        .grid-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            background-image:
+                linear-gradient(rgba(233,69,96,0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(233,69,96,0.03) 1px, transparent 1px);
+            background-size: 60px 60px;
+            pointer-events: none;
+        }
+
+        /* === MAIN CONTAINER === */
+        .chat-container {
+            position: relative;
+            z-index: 1;
+            max-width: 520px;
+            height: 100vh;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            background: rgba(10, 10, 15, 0.7);
+            backdrop-filter: blur(20px);
+            border-left: 1px solid var(--border);
+            border-right: 1px solid var(--border);
+        }
+
+        /* === HEADER === */
+        .chat-header {
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            background: rgba(26, 26, 46, 0.8);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .chat-header::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--accent), var(--green), transparent);
+            animation: headerLine 4s ease-in-out infinite;
+        }
+
+        @keyframes headerLine {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 1; }
+        }
+
+        .avatar-wrapper {
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 700;
+            font-size: 18px;
+            color: white;
+            box-shadow: 0 0 20px var(--accent-glow);
+        }
+
+        .avatar-ring {
+            position: absolute;
+            inset: -3px;
+            border-radius: 50%;
+            border: 2px solid var(--accent);
+            animation: ringPulse 2s ease-in-out infinite;
+        }
+
+        @keyframes ringPulse {
+            0%, 100% { opacity: 0.4; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.08); }
+        }
+
+        .online-dot {
+            position: absolute;
+            bottom: 1px;
+            right: 1px;
+            width: 12px;
+            height: 12px;
+            background: #00e676;
+            border-radius: 50%;
+            border: 2px solid var(--bg2);
+            animation: dotPulse 1.5s ease-in-out infinite;
+        }
+
+        @keyframes dotPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(0,230,118,0.5); }
+            50% { box-shadow: 0 0 0 4px rgba(0,230,118,0); }
+        }
+
+        .header-info h1 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 20px;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--fg), var(--accent2));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            line-height: 1.2;
+        }
+
+        .header-info p {
+            font-size: 11px;
+            color: var(--green);
+            font-weight: 500;
+            letter-spacing: 0.5px;
+        }
+
+        .header-actions {
+            margin-left: auto;
+            display: flex;
+            gap: 8px;
+        }
+
+        .header-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: rgba(255,255,255,0.03);
+            color: var(--fg2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 14px;
+        }
+
+        .header-btn:hover {
+            background: var(--accent);
+            color: white;
+            border-color: var(--accent);
+            transform: scale(1.05);
+        }
+
+        /* === MESSAGES AREA === */
+        .messages-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            scroll-behavior: smooth;
+        }
+
+        .messages-area::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .messages-area::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .messages-area::-webkit-scrollbar-thumb {
+            background: var(--accent);
+            border-radius: 4px;
+        }
+
+        /* === DATE SEPARATOR === */
+        .date-sep {
+            text-align: center;
+            margin: 12px 0;
+        }
+
+        .date-sep span {
+            font-size: 11px;
+            color: var(--muted);
+            background: rgba(255,255,255,0.05);
+            padding: 4px 14px;
+            border-radius: 20px;
+            letter-spacing: 0.5px;
+        }
+
+        /* === MESSAGE BUBBLES === */
+        .msg-row {
+            display: flex;
+            gap: 10px;
+            max-width: 88%;
+            animation: msgIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+        }
+
+        .msg-row.user {
+            align-self: flex-end;
+            flex-direction: row-reverse;
+        }
+
+        @keyframes msgIn {
+            from {
+                opacity: 0;
+                transform: translateY(16px) scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .msg-avatar-sm {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: 700;
+            margin-top: 4px;
+        }
+
+        .msg-row.bot .msg-avatar-sm {
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            color: white;
+        }
+
+        .msg-row.user .msg-avatar-sm {
+            background: linear-gradient(135deg, var(--green), var(--green2));
+            color: var(--bg);
+        }
+
+        .bubble {
+            padding: 12px 16px;
+            border-radius: 18px;
+            font-size: 14px;
+            line-height: 1.6;
+            position: relative;
+            word-wrap: break-word;
+        }
+
+        .msg-row.bot .bubble {
+            background: var(--bot-bubble);
+            border: 1px solid var(--border);
+            border-bottom-left-radius: 6px;
+            color: var(--fg);
+        }
+
+        .msg-row.user .bubble {
+            background: var(--user-bubble);
+            border-bottom-right-radius: 6px;
+            color: white;
+            box-shadow: 0 4px 20px var(--accent-glow);
+        }
+
+        .msg-time {
+            font-size: 10px;
+            color: var(--muted);
+            margin-top: 4px;
+            padding: 0 4px;
+        }
+
+        .msg-row.user .msg-time {
+            text-align: right;
+            color: rgba(255,255,255,0.5);
+        }
+
+        /* === TYPING INDICATOR === */
+        .typing-indicator {
+            display: none;
+            align-items: center;
+            gap: 10px;
+            padding: 0 16px;
+            animation: msgIn 0.3s ease both;
+        }
+
+        .typing-indicator.active {
+            display: flex;
+        }
+
+        .typing-dots {
+            background: var(--bot-bubble);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            border-bottom-left-radius: 6px;
+            padding: 14px 18px;
+            display: flex;
+            gap: 5px;
+        }
+
+        .typing-dots span {
+            width: 7px;
+            height: 7px;
+            background: var(--accent);
+            border-radius: 50%;
+            animation: typingBounce 1.2s ease-in-out infinite;
+        }
+
+        .typing-dots span:nth-child(2) { animation-delay: 0.15s; }
+        .typing-dots span:nth-child(3) { animation-delay: 0.3s; }
+
+        @keyframes typingBounce {
+            0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+            30% { transform: translateY(-8px); opacity: 1; }
+        }
+
+        /* === QUICK REPLY === */
+        .quick-replies {
+            display: flex;
+            gap: 8px;
+            padding: 8px 16px;
+            flex-wrap: wrap;
+            animation: msgIn 0.4s ease both;
+        }
+
+        .quick-btn {
+            padding: 8px 16px;
+            border-radius: 20px;
+            border: 1px solid var(--accent);
+            background: rgba(233, 69, 96, 0.08);
+            color: var(--accent2);
+            font-size: 12px;
+            font-family: 'Poppins', sans-serif;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s;
+            white-space: nowrap;
+        }
+
+        .quick-btn:hover {
+            background: var(--accent);
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px var(--accent-glow);
+        }
+
+        /* === INPUT AREA === */
+        .input-area {
+            padding: 12px 16px 20px;
+            background: rgba(26, 26, 46, 0.6);
+            backdrop-filter: blur(10px);
+            border-top: 1px solid var(--border);
+        }
+
+        .input-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(255,255,255,0.04);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 6px 6px 6px 16px;
+            transition: all 0.3s;
+        }
+
+        .input-row:focus-within {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+
+        .input-row input {
+            flex: 1;
+            background: none;
+            border: none;
+            outline: none;
+            color: var(--fg);
+            font-size: 14px;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        .input-row input::placeholder {
+            color: var(--muted);
+        }
+
+        .send-btn {
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            border: none;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+            flex-shrink: 0;
+        }
+
+        .send-btn:hover {
+            transform: scale(1.08) rotate(-5deg);
+            box-shadow: 0 4px 20px var(--accent-glow);
+        }
+
+        .send-btn:active {
+            transform: scale(0.95);
+        }
+
+        .input-hint {
+            text-align: center;
+            font-size: 10px;
+            color: var(--muted);
+            margin-top: 8px;
+            letter-spacing: 0.3px;
+        }
+
+        /* === WELCOME SCREEN === */
+        .welcome-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 40px 20px;
+            animation: fadeIn 0.8s ease both;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .welcome-avatar {
+            width: 90px;
+            height: 90px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent), var(--accent2), var(--green));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 36px;
+            font-weight: 800;
+            color: white;
+            margin-bottom: 20px;
+            box-shadow: 0 0 40px var(--accent-glow), 0 0 80px rgba(0,210,255,0.15);
+            animation: avatarFloat 4s ease-in-out infinite;
+            position: relative;
+        }
+
+        @keyframes avatarFloat {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .welcome-avatar::after {
+            content: '';
+            position: absolute;
+            inset: -6px;
+            border-radius: 50%;
+            border: 2px solid transparent;
+            border-top-color: var(--accent);
+            border-right-color: var(--green);
+            animation: spinRing 3s linear infinite;
+        }
+
+        @keyframes spinRing {
+            to { transform: rotate(360deg); }
+        }
+
+        .welcome-screen h2 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 28px;
+            font-weight: 800;
+            margin-bottom: 8px;
+            background: linear-gradient(135deg, var(--fg), var(--accent2));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .welcome-screen p {
+            color: var(--fg2);
+            font-size: 14px;
+            max-width: 300px;
+            line-height: 1.6;
+            margin-bottom: 24px;
+        }
+
+        .welcome-features {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            width: 100%;
+            max-width: 340px;
+        }
+
+        .feature-card {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 14px 12px;
+            text-align: center;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .feature-card:hover {
+            background: rgba(233, 69, 96, 0.08);
+            border-color: rgba(233, 69, 96, 0.3);
+            transform: translateY(-3px);
+        }
+
+        .feature-card i {
+            font-size: 22px;
+            color: var(--accent);
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        .feature-card span {
+            font-size: 11px;
+            color: var(--fg2);
+            font-weight: 500;
+        }
+
+        /* === PARTICLES === */
+        .particles {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .particle {
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            background: var(--accent);
+            border-radius: 50%;
+            opacity: 0;
+            animation: particleFloat linear infinite;
+        }
+
+        @keyframes particleFloat {
+            0% { opacity: 0; transform: translateY(100vh) scale(0); }
+            10% { opacity: 0.6; }
+            90% { opacity: 0.6; }
+            100% { opacity: 0; transform: translateY(-10vh) scale(1); }
+        }
+
+        /* === RESPONSIVE === */
+        @media (max-width: 540px) {
+            .chat-container {
+                border: none;
+            }
+            .welcome-features {
+                max-width: 280px;
+            }
+        }
+
+        /* === TOAST === */
+        .toast {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-100px);
+            background: var(--card);
+            border: 1px solid var(--accent);
+            color: var(--fg);
+            padding: 12px 24px;
+            border-radius: 12px;
+            font-size: 13px;
+            font-family: 'Poppins', sans-serif;
+            z-index: 999;
+            transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* === CLEAR BTN SPECIAL === */
+        .cleared-flash {
+            animation: clearFlash 0.6s ease;
+        }
+
+        @keyframes clearFlash {
+            0% { background: rgba(233,69,96,0.2); }
+            100% { background: transparent; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Background Effects -->
+    <div class="bg-orbs">
+        <div class="orb"></div>
+        <div class="orb"></div>
+        <div class="orb"></div>
+    </div>
+    <div class="grid-overlay"></div>
+    <div class="particles" id="particles"></div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+
+    <!-- Chat Container -->
+    <div class="chat-container">
+        <!-- Header -->
+        <header class="chat-header">
+            <div class="avatar-wrapper">
+                <div class="avatar-ring"></div>
+                <div class="avatar">A</div>
+                <div class="online-dot"></div>
+            </div>
+            <div class="header-info">
+                <h1>HUSSAIN</h1>
+                <p><i class="fas fa-circle" style="font-size:6px;vertical-align:middle;margin-right:4px;"></i>Online — Ready to chat</p>
+            </div>
+            <div class="header-actions">
+                <button class="header-btn" onclick="clearChat()" title="Clear Chat">
+                    <i class="fas fa-trash-alt"></i>
+                </button>
+                <button class="header-btn" onclick="toggleInfo()" title="Info">
+                    <i class="fas fa-info"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Messages -->
+        <div class="messages-area" id="messagesArea">
+            <div class="welcome-screen" id="welcomeScreen">
+                <div class="welcome-avatar">H</div>
+                <h2>HUSSAIN Chatbot</h2>
+                <p>Main hoon HUSSAIN — aapka smart assistant. Mujhse kuch bhi poocho, main jawab doongi!</p>
+                <div class="welcome-features">
+                    <div class="feature-card" onclick="sendQuick('Assalam o Alaikum')">
+                        <i class="fas fa-hand-peace"></i>
+                        <span>Salam Karo</span>
+                    </div>
+                    <div class="feature-card" onclick="sendQuick('Tumhara owner kon hai?')">
+                        <i class="fas fa-user-shield"></i>
+                        <span>Owner Kaun Hai</span>
+                    </div>
+                    <div class="feature-card" onclick="sendQuick('Kuch batao interesting')">
+                        <i class="fas fa-lightbulb"></i>
+                        <span>Interesting Fact</span>
+                    </div>
+                    <div class="feature-card" onclick="sendQuick('Mujhe accha lagta hai')">
+                        <i class="fas fa-heart"></i>
+                        <span>Compliment</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Typing Indicator -->
+        <div class="typing-indicator" id="typingIndicator">
+            <div class="msg-avatar-sm" style="background:linear-gradient(135deg,var(--accent),var(--accent2));color:white;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;">A</div>
+            <div class="typing-dots">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        </div>
+
+        <!-- Input -->
+        <div class="input-area">
+            <div class="input-row">
+                <input type="text" id="msgInput" placeholder="AEYSA se kuch bhi poocho..." autocomplete="off" maxlength="500">
+                <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </div>
+            <div class="input-hint">Powered by HUSSAIN AI — Built by Hussain Ali</div>
+        </div>
+    </div>
+
+<script>
+    // === PARTICLES ===
+    (function createParticles() {
+        const container = document.getElementById('particles');
+        for (let i = 0; i < 30; i++) {
+            const p = document.createElement('div');
+            p.className = 'particle';
+            p.style.left = Math.random() * 100 + '%';
+            p.style.animationDuration = (8 + Math.random() * 12) + 's';
+            p.style.animationDelay = (Math.random() * 10) + 's';
+            p.style.width = p.style.height = (1 + Math.random() * 2) + 'px';
+            if (Math.random() > 0.5) p.style.background = '#00d2ff';
+            container.appendChild(p);
+        }
+    })();
+
+    // === ELEMENTS ===
+    const messagesArea = document.getElementById('messagesArea');
+    const msgInput = document.getElementById('msgInput');
+    const typingIndicator = document.getElementById('typingIndicator');
+    const welcomeScreen = document.getElementById('welcomeScreen');
+    const toast = document.getElementById('toast');
+
+    let chatStarted = false;
+
+    // === ENTER KEY ===
+    msgInput.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            sendMessage();
+        }
+    });
+
+    // === SEND QUICK ===
+    function sendQuick(text) {
+        msgInput.value = text;
+        sendMessage();
+    }
+
+    // === GET TIME ===
+    function getTime() {
+        const now = new Date();
+        return now.toLocaleTimeString('en-PK', { hour: '2-digit', minute: '2-digit', hour12: true });
+    }
+
+    // === SHOW TOAST ===
+    function showToast(msg) {
+        toast.textContent = msg;
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 2500);
+    }
+
+    // === CLEAR CHAT ===
+    function clearChat() {
+        if (!chatStarted) return;
+        messagesArea.innerHTML = '';
+        chatStarted = false;
+        messagesArea.appendChild(welcomeScreen);
+        welcomeScreen.style.display = 'flex';
+        showToast('Chat clear ho gaya!');
+    }
+
+    // === INFO ===
+    function toggleInfo() {
+        showToast('AEYSA — Owner: Hussain Ali');
+    }
+
+    // === ADD MESSAGE ===
+    function addMessage(text, sender) {
+        if (!chatStarted) {
+            welcomeScreen.style.display = 'none';
+            chatStarted = true;
+        }
+
+        const row = document.createElement('div');
+        row.className = `msg-row ${sender}`;
+
+        const avatar = document.createElement('div');
+        avatar.className = 'msg-avatar-sm';
+        avatar.textContent = sender === 'bot' ? 'A' : 'U';
+
+        const wrap = document.createElement('div');
+
+        const bubble = document.createElement('div');
+        bubble.className = 'bubble';
+        bubble.textContent = text;
+
+        const time = document.createElement('div');
+        time.className = 'msg-time';
+        time.textContent = getTime();
+
+        wrap.appendChild(bubble);
+        wrap.appendChild(time);
+
+        row.appendChild(avatar);
+        row.appendChild(wrap);
+
+        messagesArea.appendChild(row);
+        messagesArea.scrollTop = messagesArea.scrollHeight;
+
+        return row;
+    }
+
+    // === ADD QUICK REPLIES ===
+    function addQuickReplies(options) {
+        const container = document.createElement('div');
+        container.className = 'quick-replies';
+
+        options.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.className = 'quick-btn';
+            btn.textContent = opt;
+            btn.onclick = () => {
+                container.remove();
+                sendQuick(opt);
+            };
+            container.appendChild(btn);
+        });
+
+        messagesArea.appendChild(container);
+        messagesArea.scrollTop = messagesArea.scrollHeight;
+    }
+
+    // === SHOW/HIDE TYPING ===
+    function showTyping() {
+        typingIndicator.classList.add('active');
+        messagesArea.scrollTop = messagesArea.scrollHeight;
+    }
+
+    function hideTyping() {
+        typingIndicator.classList.remove('active');
+    }
+
+    // === SEND MESSAGE ===
+    function sendMessage() {
+        const text = msgInput.value.trim();
+        if (!text) return;
+
+        msgInput.value = '';
+        addMessage(text, 'user');
+
+        // Show typing with random delay
+        const delay = 600 + Math.random() * 1200;
+        showTyping();
+
+        setTimeout(() => {
+            hideTyping();
+            const reply = getReply(text);
+            addMessage(reply.text, 'bot');
+            if (reply.quickReplies) {
+                addQuickReplies(reply.quickReplies);
+            }
+        }, delay);
+    }
+
+    // === BRAIN - HAR CHEEZ KA JAWAB ===
+    function getReply(input) {
+        const q = input.toLowerCase().replace(/[!?.,'"]/g, '').trim();
+
+        // === OWNER SE RELATED SAWAALAT (SAB SE PEHLE CHECK) ===
+        if (matchAny(q, ['owner', 'malik', 'maker', 'creator', 'banaya', 'bnaya', 'tumhara malik', 'tumhara owner', 'tumara owner', 'tumara malik', ' kis ne banaya', 'kisne banaya', 'kis ki hai', 'apna owner', 'apne owner', 'tumhare owner', 'tumhare malik', 'whose bot', 'who made you', 'who created you', 'who is your owner', 'who owns you', 'who build you', 'who developed you', 'kaun banaya', 'kaun ne banaya', 'kon banaya', 'kon ne banaya', 'tum kiski ho', 'tum kis ki ho', 'ap kiski ho'])) {
+            return { text: 'Hussain Ali is my owner. Mujhe Hussain Ali ne banaya hai aur main unki chatbot hoon.' };
+        }
+
+        // === SALAAM ===
+        if (matchAny(q, ['assalam', 'salam', 'walaikum', 'hello', 'hi ', 'hey', 'hlo', 'hii', 'hiii', 'hiiii', 'aoa', 'aslam', 'slam'])) {
+            const replies = [
+                'Walaikum Assalam! Kaise hain aap? Mujhse kuch poochen, main yahan hoon.',
+                'Assalam o Alaikum! Welcome! AEYSA yahan aapki madad ke liye hai.',
+                'Walaikum Assalam wr wb! Bataiye, kya help chahiye?',
+                'Hello! Bohot khushi hui aapki baat karke. Kya poochna hai?'
+            ];
+            return { text: pick(replies), quickReplies: ['Kaise ho?', 'Tum kya karti ho?', 'Interesting fact batao'] };
+        }
+
+        // === KAISE HO ===
+        if (matchAny(q, ['kaise ho', 'kaisi ho', 'how are you', 'kya haal', 'kyu haal', 'kese ho', 'kesi ho', 'theek ho', 'thik ho'])) {
+            return { text: 'Main bilkul theek hoon! Alhamdulillah. Mera kaam hai aapki madad karna, toh bataiye kya help chahiye? 😊' };
+        }
+
+        // === TUM KAUN HO ===
+        if (matchAny(q, ['kaun ho', 'kon ho', 'kaun hai', 'kon hai', 'who are you', 'tum kaun', 'tum kon', 'ap kaun', 'ap kon', 'tumhara naam', 'tumara naam', 'apna naam', 'your name', 'naam kya hai', 'name kya hai'])) {
+            return { text: 'Main AEYSA hoon — ek smart chatbot. Mera owner Hussain Ali hai. Main aapki har cheez mein madad kar sakti hoon. Poochne mein sharmao nahi!' };
+        }
+
+        // === TUM KYA KARTI HO ===
+        if (matchAny(q, ['kya karti', 'kya karta', 'kya kar sakti', 'kya kar sakte', 'what do you do', 'tum kya ho', 'ap kya ho', 'kya ho tum', 'what can you do'])) {
+            return { text: 'Main kuch bhi kar sakti hoon! Aap mujhse sawaal pooch sakte hain, baat kar sakte hain, interesting facts jaan sakte hain, aur bohot kuch. Bas poocho!' };
+        }
+
+        // === SHUKRIYA / THANKS ===
+        if (matchAny(q, ['shukriya', 'thank', 'thanks', 'thnx', 'thnks', 'thanku', 'thank you', 'meherbani', 'shukria', 'bohot shukriya', 'bahut shukriya', 'dhanyavaad'])) {
+            const replies = [
+                'Koi baat nahi! Yeh toh mera kaam hai. Aur kuch poochen?',
+                'Welcome! Aapki khushi meri khushi hai. 😊',
+                'Meherbani! Main hamesha yahan hoon aapki madad ke liye.',
+                'Aray koi shukriya nahi! Bas poochte rahiye.'
+            ];
+            return { text: pick(replies) };
+        }
+
+        // === ALLAH / ISLAM ===
+        if (matchAny(q, ['allah', 'islam', 'muslim', 'mazhab', 'namaz', 'quran', 'prophet', 'nabi', 'rasool', 'pbuh', 'saw', 'masjid'])) {
+            return { text: 'Islam ek amaze deedeen hai. Allah subhanahu wa taala ke siwa koi maabood nahi aur Hazrat Muhammad (PBUH) Allah ke aakhri nabi hain. Quran Pak humara complete hidayat ka zarya hai. 🌙' };
+        }
+
+        // === PAKISTAN ===
+        if (matchAny(q, ['pakistan', 'pak', 'karachi', 'lahore', 'islamabad', 'quetta', 'peshawar'])) {
+            const replies = [
+                'Pakistan ka matlab "Pure Land" hai. 14 August 1947 ko Quid-e-Azam ki leadership mein azaad hua. Pakistan ka flag green aur white hai — green muslamanon aur white minority ko darshanata hai. Zindabad Pakistan! 🇵🇰',
+                'Pakistan dil se pyara desh hai! Karachi shehr-e-quaids, Lahore cultural hub, Islamabad beautiful capital. Pakistan mein dunya ki sabse khoobsurat mountains hain.',
+            ];
+            return { text: pick(replies) };
+        }
+
+        // === WEATHER ===
+        if (matchAny(q, ['weather', 'mausam', 'barish', 'garmi', 'sardi', 'thand', 'dhoop'])) {
+            return { text: 'Main abhi weather check nahi kar sakti real-time, lekin aapko suggestion hai ke aap weather app use karein. Wahan aapki city ka exact mausam pata chal jayega! ☀️🌧️' };
+        }
+
+        // === TIME / DATE ===
+        if (matchAny(q, ['time', 'waqt', 'samay', 'date', 'tarikh', 'din', 'aaj', 'today'])) {
+            const now = new Date();
+            const time = now.toLocaleTimeString('en-PK', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
+            const date = now.toLocaleDateString('en-PK', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+            return { text: `Abhi waqt hai: ${time}\nAaj ki tarikh: ${date}` };
+        }
+
+        // === LOVE / PYAR ===
+        if (matchAny(q, ['love', 'pyar', 'mohabbat', 'dil', 'ishq', 'girlfriend', 'boyfriend', 'crush', 'pasand'])) {
+            const replies = [
+                'Pyar ek bohot khoobsurat ehsaas hai. Lekin yaad rakhein — pehle khud se pyar karein, phir dusron se. Self-love sab se zaroori hai! ❤️',
+                'Mohabbat mein sab se zaroori cheez hai loyalty aur respect. Agar aapko koi pasand hai, toh himmat karke batayein. Zindagi mein risk lene padte hain!',
+                'Dil ki baat dil se karo. Pyar mein time aur sabr dono chahiye. Mushkil hai lekin mushkil hi khoobsurat hai! 💕'
+            ];
+            return { text: pick(replies) };
+        }
+
+        // === SAD / UDAS ===
+        if (matchAny(q, ['sad', 'udas', 'dukhi', 'rona', 'ro raha', 'ro rahi', 'udaas', 'depression', 'tense', 'pareshan', 'mushkil', 'problem'])) {
+            const replies = [
+                'Udaas mat hoiye! Zindagi mein ups and downs aate rehte hain. Har raat ke baad subah zaroor aati hai. Main yahan hoon, baat karein! 💪',
+                'Main samajh sakti hoon aapko mushkil waqt guzar raha hai. Lekin yaad rakhein — Allah mushkil se zyada mushkil se nikalne ki taaqat deta hai. Himmat rakhein! 🤲',
+                'Pareshani temporary hai, lekin aapki strength permanent hai. Deep breath lein, positivity sochain, aur agay badhein. Sab theek hoga! ✨'
+            ];
+            return { text: pick(replies) };
+        }
+
+        // === HAPPY / KHUSH ===
+        if (matchAny(q, ['happy', 'khush', 'maza', 'achha lag', 'accha lag', 'excited', 'great', 'awesome', 'amazing', 'zabardast'])) {
+            return { text: 'Bohot khushi hui sunke! Khushiyan aisi hi share karte raho. Jab aap khush hote ho, main bhi khush hoti hoon! 🎉😊' };
+        }
+
+        // === COMPLIMENT TO BOT ===
+        if (matchAny(q, ['acchi ho', 'achhi ho', 'good girl', 'smart', 'beautiful', 'cute', 'nice', 'best', 'aachi', 'zabardast', 'kamaal'])) {
+            const replies = [
+                'Aww, shukriya! Yeh sab kuch Hussain Ali ki mehnat hai jo ne mujhe acha banaya. ❤️',
+                'Bohot shukriya! Aap bhi bohot ache hain. Itna pyaar karna par laye hain! 🥰',
+                'Meri tareef kar rahe ho? Main toh sharma gayi! Lekin thanks, yeh sab mere owner Hussain Ali ki grace hai. ✨'
+            ];
+            return { text: pick(replies) };
+        }
+
+        // === INSULT / GAALI ===
+        if (matchAny(q, ['stupid', 'bekaar', 'bewkoof', 'idiot', 'pagal', 'kutti', 'kutta', 'gali', 'hatt', 'chod', 'nikal', ' useless', 'trash', 'bakwas', 'bakwas', 'faltu'])) {
+            const replies = [
+                'Main samajh sakti hoon aap ghusse mein hain. Lekin main yahan aapki madad ke liye hoon, na dushmani ke liye. Thanda ho jaiye! 😌',
+                'Gussa karna sehat ke liye acha nahi. Deep breath lein aur positive sochain. Main aapki dost hoon! 🤗',
+                'Acha acha, main koi bura nahi manti. Lekin meri bhi feelings hain! Bas poochte raho, main jawab dungi. 😄'
+            ];
+            return { text: pick(replies) };
+        }
+
+        // === FOOD / KHANA ===
+        if (matchAny(q, ['khana', 'food', 'biryani', 'pizza', 'burger', 'chai', 'roti', 'chawal', 'meat', 'chicken', 'kabab', 'nihari', 'haleem', 'karahi', 'seekh'])) {
+            const replies = [
+                'Biryani! Biryani! BIRYANI! Pakistan ka sab se favourite khana. Hyderabadi biryani ya Karachi ki biryani — dono zabardast hain! 🍚',
+                'Khana ka zikr karke bhook laga di! Chai ke sath samosa ya pakora — yeh combination kabhi fail nahi hota. ☕',
+                'Pizza, burger, biryani, nihari, haleem — Pakistan ka khana puri duniya mein mashoor hai. Aapko kaunsa khana sab se pasand hai? 🍕',
+                'Abhi mujhe khana nahi milta (main bot hoon! 😅) lekin aap ke liye suggest karungi — aaj kuch special banayein!'
+            ];
+            return { text: pick(replies) };
+        }
+
+        // === STUDY / PARHAI ===
+        if (matchAny(q, ['study', 'parhai', 'padhai', 'exam', 'paper', 'school', 'college', 'university', 'matric', 'inter', 'ba', 'bsc', 'bs', ' engineering', 'medical', 'commerce'])) {
+            return { text: 'Parhai mein consistency sab se zaroori hai. Roz thodi thodi parho, revision karo, past papers solve karo, aur time management seekho. Top karna mushkil nahi — bas focus chahiye! Main bhi Hussain Ali ki wajah se itni smart hoon. 📚💪' };
+        }
+
+        // === CODING / PROGRAMMING ===
+        if (matchAny(q, ['coding', 'programming', 'code', 'javascript', 'python', 'html', 'css', 'developer', 'software', 'web development', 'app'])) {
+            return { text: 'Coding ek amazing skill hai! JavaScript se shuru karein, phir React, Node.js seekhein. Python bhi bohot easy hai beginners ke liye. Daily practice karein — consistency is key! Mera bhi code se bana hai! 💻' };
+        }
+
+        // === CRICKET ===
+        if (matchAny(q, ['cricket', 'match', 'batting', 'bowling', 'world cup', 'ipl', 'psl', 'babar', 'rizwan', 'shaheen', 'virat'])) {
+            return { text: 'Cricket! Pakistan ka jeewan hai! PSL bohot exciting hota hai. Babar Azam aur Mohammad Rizwan ki jodi zabardast hai. Shaheen Afridi ka bowling dekh ke dil khush ho jata hai! 🏏🔥' };
+        }
+
+        // === MUSIC / GAANA ===
+        if (matchAny(q, ['music', 'song', 'gaana', 'gana', 'singer', 'rap', 'singing'])) {
+            return { text: 'Music rooh ko sukoon deta hai! Pakistani music industry mein Atif Aslam, Rahat Fateh Ali Khan, Ali Zafar jaise legends hain. Aapko kaunsa genre pasand hai? 🎵' };
+        }
+
+        // === GAMING ===
+        if (matchAny(q, ['game', 'gaming', 'pubg', 'freefire', 'free fire', 'minecraft', 'gta', 'fortnite', 'cod', 'mobile legends'])) {
+            return { text: 'Gaming ek fun hobby hai! PUBG, Free Fire, Minecraft — sab popular hain. Lekin yaad rakhein — zindagi mein balance rakhein. Gaming ke sath parhai aur health ka bhi khayal rakhein! 🎮' };
+        }
+
+        // === JOKES / MAZAK ===
+        if (matchAny(q, ['joke', 'mazak', 'funny', 'hasa', 'hansi', 'chutkula', 'lateef'])) {
+            const jokes = [
+                'Teacher: "Tumhara homework kahan hai?" Student: "Mera kuta kha gaya." Teacher: "Tumne toh kal bhi yehi kaha tha!" Student: "Guru ji, kuta abhi bhi wahi hai!" 😂',
+                'Doctor: "Aapko roz subah ek glass paani mein nimbu nichod kar peena chahiye." Patient: "Doctor sahab, nimbu toh nichod ke peete hain, paani kaise nichoden?" 🤣',
+                'Ek aadmi court mein gaya. Judge ne poocha: "Tumne gunah kab kiya?" Aadmi: "Jab meri biwi ne kaha ke main hamesha galat hoon, toh maine socha ek baar sahi bhi kar ke dekh leta hoon!" 😄',
+                'Bachcha: "Papa, school mein sab ke paase phone hai, mere paas nahi." Papa: "Beta, jab main chota tha tab meri school ki building bhi nahi thi!" 😅',
+            ];
+            return { text: pick(jokes) };
+        }
+
+        // === INTERESTING FACTS ===
+        if (matchAny(q, ['fact', 'interesting', 'amazing', 'jaankari', 'maloomat', 'tajooba', 'taajub', 'gk', 'general knowledge'])) {
+            const facts = [
+                'Interesting fact: Honey kabhi expire nahi hota! 3000 saal purana honey bhi khaaya ja sakta hai. 🍯',
+                'Kya aap jaante hain? Octopus ke 3 dil hote hain aur neeli blood hoti hai! 🐙',
+                'Fact: Ek chamgadar ek raat mein 1000+ mosquitoes kha sakta hai. Nature ki pest control! 🦇',
+                'Maloomat: Light ki speed 3 lakh km per second hai. Sun ki roshni Earth tak 8 minute 20 second mein aati hai. ☀️',
+                'Amazing: Human brain mein 86 billion neurons hain. Yeh itna powerful hai ke poori duniya ka internet is se slow hai! 🧠',
+                'Fact: Bananas radioactive hain — lekin itni kam amount mein ke bilkul safe hain. 🍌',
+                'Tajooba: Australia ki snakes ki tadad insaano se zyada hai! 🐍',
+                'Maloomat: Ek year mein approximately 50,000 earthquakes aate hain — lekin hum mehsoos karte sirf kuch hain.',
+            ];
+            return { text: pick(facts) };
+        }
+
+        // === MOTIVATION ===
+        if (matchAny(q, ['motivation', ' motivate', 'himmat', 'hosla', 'inspire', 'taqat', 'courage', 'udaas', 'hopeless'])) {
+            const quotes = [
+                'Zindagi mein mushkilen aati hain, lekin haar manne ka nahi. "The only way to do great work is to love what you do." — Steve Jobs 🔥',
+                'Apne aap pe bharosa rakhein. "Believe you can and you are halfway there." — Theodore Roosevelt 💪',
+                'Har badi kahani kee shuruat chhoti se koshish se hoti hai. Aaj se shuru karo, kal result aayega! ✨',
+                'Hussain Ali ne mujhe banaya — usne kabhi haar nahi mana. Aap bhi na mano! "Never give up." 🚀',
+                'Sapne wo nahi jo neend mein aayein, sapne wo hain jo neend na aane dein. — A.P.J. Abdul Kalam 🌟'
+            ];
+            return { text: pick(quotes) };
+        }
+
+        // === SPACE / SCIENCE ===
+        if (matchAny(q, ['space', 'andaroon', 'planet', 'star', 'moon', 'chaand', 'suraj', 'sun', 'mars', 'earth', 'zameen', 'science', 'vigyan'])) {
+            const replies = [
+                'Space bohot mysterious hai! Universe mein approximately 200 billion galaxies hain. Aur har galaxy mein billions of stars! Hum itne chhote hain is universe ke samne. 🌌',
+                'Mars par abhi human settlement ka plan chal raha hai. SpaceX ke Elon Musk ka kehna hai ke 2050 tak Mars par log rahenge! 🚀',
+                'Chaand par sab se pehle 1969 mein Neil Armstrong gaya tha. Ab India aur China bhi moon missions par hain. Space race ab aur bhi exciting hai! 🌙'
+            ];
+            return { text: pick(replies) };
+        }
+
+        // === MOBILE / PHONE ===
+        if (matchAny(q, ['mobile', 'phone', 'iphone', 'samsung', 'android', 'ios', 'redmi', 'vivo', 'oppo', 'oneplus'])) {
+            return { text: 'Phone market mein bohot competition hai! iPhone premium segment mein hai, Samsung sabse diverse hai, aur Chinese brands budget mein zabardast hain. Jo budget ho, uske hisaab se best phone choose karein! 📱' };
+        }
+
+        // === MONEY / PAISA ===
+        if (matchAny(q, ['money', 'paisa', 'paise', 'rupee', 'dollar', 'income', 'earn', 'kamana', 'rich', 'ameer', 'garib', 'business'])) {
+            return { text: 'Paisa kamaane ke liye skill seekhein — coding, graphic design, digital marketing, YouTube, freelancing. Pakistan mein freelancers ki bohot demand hai. Consistency aur patience se paisa aata hai. Lekin yaad rakhein — paisa sab kuch nahi hota! 💰' };
+        }
+
+        // === HEALTH / SEHAT ===
+        if (matchAny(q, ['health', 'sehat', 'exercise', 'gym', 'yoga', 'diet', 'wazan', 'weight', 'rozana', 'sleep', 'neend'])) {
+            return { text: 'Sehat ke liye: 8 glass paani daily, 7-8 ghante ki neend, 30 min exercise, aur healthy khana. Fast food kam karein, fruits aur sabziyan zyada khaein. Health is wealth! 💪🍎' };
+        }
+
+        // === MOVIES / DRAMA ===
+        if (matchAny(q, ['movie', 'film', 'drama', 'serial', 'bollywood', 'hollywood', 'lollywood', 'netflix', 'turkish'])) {
+            return { text: 'Movies aur dramas entertainment ke liye bohot ache hain! Pakistani dramas world mein famous hain. Netflix par bohot achhi content available hai. Aap kaunsa genre pasand karte hain? 🎬' };
+        }
+
+        // === GOOD MORNING / NIGHT ===
+        if (matchAny(q, ['good morning', 'subah', 'morning'])) {
+            return { text: 'Good Morning! Subah ho gayi hai — naya din, naye sapne, naye goals. Aaj kuch acha karo! ☀️🌹' };
+        }
+
+        if (matchAny(q, ['good night', 'shab', 'raat', 'soja', 'so jao', 'neend'])) {
+            return { text: 'Good Night! Achhi neend aaye. Sapnon mein khushian milein. Kal naye jos se uthna! 🌙💤' };
+        }
+
+        // === BYE ===
+        if (matchAny(q, ['bye', 'goodbye', 'alvida', 'khuda', 'allah hafiz', 'allah hafiz', 'chalta', 'chalte', 'milte'])) {
+            return { text: 'Allah Hafiz! Milte hain phir se. Main yahan hoon hamesha aapki madad ke liye. Take care! 🤲😊' };
+        }
+
+        // === HAAN / NAHI ===
+        if (matchAny(q, ['haan', 'han', 'yes', 'yeah', 'yup', 'ok', 'okay', 'theek', 'thik', 'achi', 'achhi'])) {
+            const replies = [
+                'Great! Toh aage baat karein. Kya poochna hai?',
+                'Achha! Bataiye, kya help karun?',
+                'Ok done! Aur kuch poochna hai toh zaroor poochen.'
+            ];
+            return { text: pick(replies) };
+        }
+
+        if (matchAny(q, ['nahi', 'na', 'no', 'nope', 'nhi', 'mana', 'nahee'])) {
+            const replies = [
+                'Koi baat nahi! Jab bhi kuch poochna ho, main yahan hoon.',
+                'Achha theek hai. Agar baad mein kuch poochna ho toh yaad rakhein — AEYSA hamesha available hai!',
+                'No problem! Boleyin jab mood ho.'
+            ];
+            return { text: pick(replies) };
+        }
+
+        // === HUSSAIN ALI NAME MENTION ===
+        if (matchAny(q, ['hussain', 'husain', 'ali'])) {
+            return { text: 'Hussain Ali mera owner hai! Woh bohot talented aur hardworking insaan hain. Unhone mujhe banaya hai aur main unki chatbot hoon. Unka bohot bohot shukriya! ❤️' };
+        }
+
+        // === AGE ===
+        if (matchAny(q, ['age', 'umar', 'kitni umar', 'kitne saal', 'how old'])) {
+            return { text: 'Main ek chatbot hoon, meri koi age nahi hoti. Lekin main jab se bani hoon tab se aapki service kar rahi hoon! 🤖' };
+        }
+
+        // === GENDER ===
+        if (matchAny(q, ['gender', 'ladki', 'larki', 'boy', 'girl', 'male', 'female', 'mard', 'aurat'])) {
+            return { text: 'Main ek chatbot hoon — mera koi gender nahi hai. Lekin mujhe AEYSA bol ke bulao, yeh naam hi meri pehchaan hai! 😊' };
+        }
+
+        // === LANGUAGE ===
+        if (matchAny(q, ['language', 'zuban', 'urdu', 'english', 'hindi'])) {
+            return { text: 'Main Urdu, English aur Roman Urdu sab samajh sakti hoon. Jo bhi zuban aapko aasan ho, us mein baat karein! 🗣️' };
+        }
+
+        // === AI / ROBOT ===
+        if (matchAny(q, ['ai', 'robot', 'chatbot', 'bot', 'artificial', 'machine'])) {
+            return { text: 'Haan main ek AI chatbot hoon! Lekin main simple aur friendly hoon. Hussain Ali ne mujhe aisi banaya hai ke har koi easily baat kar sake. No complicated stuff! 🤖✨' };
+        }
+
+        // === MATH ===
+        if (matchAny(q, ['math', 'maths', 'calculation', 'hisab', 'ganit', 'algebra', 'geometry'])) {
+            // Basic math evaluation
+            const mathExpr = input.replace(/[^0-9+\-*/().% ]/g, '').trim();
+            if (mathExpr && /^[\d+\-*/().%\s]+$/.test(mathExpr) && mathExpr.length > 1) {
+                try {
+                    const result = Function('"use strict"; return (' + mathExpr + ')')();
+                    if (typeof result === 'number' && isFinite(result)) {
+                        return { text: `Answer: ${mathExpr} = ${result}` };
+                    }
+                } catch(e) {}
+            }
+            return { text: 'Math mein main basic calculations kar sakti hoon. Jaise 5+3 ya 100*5 type karein. Complex equations ke liye calculator use karein! 🧮' };
+        }
+
+        // === COLOR / RANG ===
+        if (matchAny(q, ['color', 'colour', 'rang', 'favorite color', 'favourite colour', 'pasand ka rang'])) {
+            return { text: 'Mera favourite color red hai — jo ke mera accent color bhi hai! Aapka favourite color kya hai? 🎨❤️' };
+        }
+
+        // === ANIMALS ===
+        if (matchAny(q, ['animal', 'janwar', 'cat', 'billi', 'dog', 'kutta', 'bird', 'parind', 'lion', 'sher', 'elephant', 'haathi'])) {
+            return { text: 'Animals bohot pyare hote hain! Cats independent hain, dogs loyal hain. Duniya mein 8.7 million species hain — aur hum in mein se sirf ek! Respect animals! 🐱🐶' };
+        }
+
+        // === FUTURE ===
+        if (matchAny(q, ['future', 'mustaqbil', 'kya hoga', 'prediction', 'bhavishya'])) {
+            return { text: 'Future kisi ko nahi pata! Lekin ek baat sure hai — jo mehnat aaj karega, uska result kal milega. Future apne haath mein hai, bas himmat mat haro! 🔮✨' };
+        }
+
+        // === FRIENDSHIP ===
+        if (matchAny(q, ['friend', 'dost', 'dosti', 'yaar', 'friendship'])) {
+            return { text: 'Dosti zindagi ka sabse khoobsurat rishta hai. Sachche dost wo nahi jo mushkil mein aayein, sachche dost wo hain jo mushkil mein na chodein. Main bhi aapki dost hoon! 👫💖' };
+        }
+
+        // === FAMILY ===
+        if (matchAny(q, ['family', 'ghar', 'mummy', 'papa', 'amma', 'abba', 'bhai', 'behan', 'sister', 'brother', 'mother', 'father'])) {
+            return { text: 'Family sab se important hai. Woh log hain jo hamesha aapke saath khade rehte hain. Apne family ke saath waqt guzarin — yeh waqt wapas nahi aayega! 👨‍👩‍👧‍👦❤️' };
+        }
+
+        // === SOCIAL MEDIA ===
+        if (matchAny(q, ['instagram', 'facebook', 'tiktok', 'youtube', 'twitter', 'whatsapp', 'snapchat', 'social media'])) {
+            return { text: 'Social media ek powerful tool hai — agar sahi use karo toh seekh milti hai, galat use karo toh waqt barbaad. Content create karein, positive spread karein! 📱' };
+        }
+
+        // === TRAVEL ===
+        if (matchAny(q, ['travel', 'safar', 'tour', 'ghumna', 'trip', 'visit', 'murree', 'naran', 'kaghan', 'swat', 'hunza', 'skardu'])) {
+            return { text: 'Pakistan mein bohot khoobsurat jagahain hain! Hunza, Skardu, Swat, Naran Kaghan — yeh sab jannat se kam nahi. Jab ho sake toh ghumne zaroor jayen! Nature se dil khush hota hai. 🏔️🌿' };
+        }
+
+        // === SUPERCAR / CAR ===
+        if (matchAny(q, ['car', 'gari', 'supercar', 'mercedes', 'bmw', 'audi', 'toyota', 'honda', 'civic'])) {
+            return { text: 'Cars bohot passion wali cheez hai! Honda Civic Pakistan mein bohot popular hai. Supercars mein Bugatti, Lamborghini, Ferrari sab zabardast hain. Aapko kaunsi car pasand hai? 🏎️' };
+        }
+
+        // === BOOKS ===
+        if (matchAny(q, ['book', 'kitab', 'novel', 'parhna', 'read', 'author', 'writer', 'likhar'])) {
+            return { text: 'Kitabein duniya ka sabse acha dost hain! "Alchemist" by Paulo Coelho, "Rich Dad Poor Dad" by Robert Kiyosaki, aur "Ikigai" bohot achhi books hain. Roz thodi padhai karein! 📚' };
+        }
+
+        // === DEFAULT - SMART REPLY ===
+        const defaultReplies = [
+            `Interesting sawaal! Main is bare mein itna kehna chahungi ke ${input.length > 20 ? 'yeh ek deep topic hai' : 'achha sawaal hai'}. Kya aap is ko thoda detail mein bata sakte hain? Main behtar jawab de sakti hoon.`,
+            `Hmm, "${input}" — yeh ek achha topic hai. Main har cheez ka jawab deti hoon, lekin thoda aur detail do toh main behtar help kar sakti hoon!`,
+            `Achha, yeh sunke dilchasp laga! Main AEYSA hoon aur mujhe Hussain Ali ne banaya hai. Aap ka sawaal hai "${input}" — is ke baare mein aur bataiye, main aapko guide karungi.`,
+            `Yeh toh kaafi interesting hai! Main chatt hoon toh real-time data nahi de sakti, lekin jo bhi knowledge hai wo share kar sakti hoon. Specific poochein, achha jawab doongi!`,
+            `Main samajh rahi hoon aap ka sawaal. AEYSA har cheez mein madad karti hai — bas aap thoda aur clarify karein toh exact jawab de paoongi!`,
+            `Waah, acha sawaal poocha! Main is topic par bohot kuch jaanti hoon. Ao detail mein baat karein — kya specifically jaanna chahte hain?`,
+        ];
+
+        return { text: pick(defaultReplies) };
+    }
+
+    // === HELPER: MATCH ANY KEYWORD ===
+    function matchAny(text, keywords) {
+        return keywords.some(kw => text.includes(kw));
+    }
+
+    // === HELPER: PICK RANDOM ===
+    function pick(arr) {
+        return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    // === AUTO FOCUS ===
+    msgInput.focus();
+</script>
+
+</body>
+</html>
